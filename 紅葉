@@ -1,0 +1,995 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  MapPin, 
+  Clock, 
+  Coffee, 
+  Camera, 
+  Utensils, 
+  Train, 
+  Moon, 
+  Sun, 
+  ChevronDown, 
+  ChevronUp,
+  Navigation,
+  Heart,
+  ShoppingBag,
+  Plane,
+  Bus,
+  Banknote,
+  Hourglass,
+  CalendarClock,
+  Footprints
+} from 'lucide-react';
+
+const ItineraryApp = () => {
+  const [activeDay, setActiveDay] = useState(1);
+  const [scrolled, setScrolled] = useState(false);
+  const [expandedId, setExpandedId] = useState(null);
+
+  // 完整且經過校正的行程數據
+  const itineraryData = [
+    {
+      day: 1,
+      title: "抵達京都與清水寺夜楓",
+      date: "2025.12.07",
+      weather: "Sunny 12°C",
+      events: [
+        { 
+          id: 101, 
+          time: "04:15", 
+          title: "前往桃園機場", 
+          type: "transport", 
+          desc: "搭乘計程車前往桃園機場 (T2)，準備搭乘 BR 178 (06:30 起飛)。", 
+          icon: <Plane size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Taoyuan_Airport_Terminal_2_Departure_Hall_20160530.jpg/800px-Taoyuan_Airport_Terminal_2_Departure_Hall_20160530.jpg", 
+          travelTime: "20分鐘 (Taxi)", 
+          stayTime: "1小時15分" 
+        },
+        { 
+          id: 1015, 
+          time: "05:30", 
+          title: "星巴克 2航廈出境", 
+          type: "coffee", 
+          desc: "登機前的咖啡時光。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "5分鐘", 
+          stayTime: "55分鐘" 
+        },
+        { 
+          id: 102, 
+          time: "10:10", 
+          title: "抵達關西機場 (KIX)", 
+          type: "transport", 
+          desc: "入境手續。預計搭乘 10:44 (Haruka 16) 或 11:14 (Haruka 18) 前往京都車站。", 
+          icon: <Train size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/JR_West_281_Haruka.jpg/800px-JR_West_281_Haruka.jpg", 
+          travelTime: "1小時20分 (Haruka)", 
+          stayTime: "10分鐘", 
+          fee: "¥3,590" 
+        },
+        { 
+          id: 103, 
+          time: "13:00", 
+          title: "京都希爾頓逸林酒店", 
+          type: "stay", 
+          desc: "Check-in 放行李。DoubleTree by Hilton Kyoto Higashiyama，位於清水五條站步行1分鐘，鄰近鴨川與世界遺產。融合現代與京都傳統風格，設有大浴場。", 
+          icon: <MapPin size={18} />, 
+          image: "https://cf.bstatic.com/xdata/images/hotel/max1024x768/495982830.jpg?k=3ce98379c3792043834078494793478934789347893478934789347893478934", 
+          travelTime: "10分鐘 (Taxi)", 
+          stayTime: "20分鐘", 
+          busInfo: "地址: 東山區本町1-45" 
+        },
+        { 
+          id: 104, 
+          time: "13:28", 
+          title: "東福寺賞楓", 
+          type: "sightseeing", 
+          desc: "搭乘京阪電車前往。欣賞通天橋著名的紅葉雲海。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Tofukuji_Tsutenkyo_20161126.jpg/800px-Tofukuji_Tsutenkyo_20161126.jpg", 
+          travelTime: "10分鐘 (電車+步行)", 
+          stayTime: "2小時15分", 
+          fee: "¥1,000", 
+          hours: "09:00 - 16:00" 
+        },
+        { 
+          id: 105, 
+          time: "17:10", 
+          title: "清水寺夜間特別拜觀", 
+          type: "sightseeing", 
+          desc: "搭乘 80 號巴士前往。漫步二、三年坂，參觀清水寺與高台寺夜楓。", 
+          icon: <Moon size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Kiyomizu-dera_Temple_November_2016_-16.jpg/800px-Kiyomizu-dera_Temple_November_2016_-16.jpg", 
+          travelTime: "15分鐘 (Bus)", 
+          stayTime: "1小時30分", 
+          busInfo: "80號: 17:10 / 50", 
+          fee: "¥400", 
+          hours: "09:00 - 21:30" 
+        },
+        { 
+          id: 1055, 
+          time: "17:17", 
+          title: "烤糰子 十文堂 & 八坂之塔", 
+          type: "food", 
+          desc: "沿途品嚐烤糰子，欣賞法觀寺五重塔夜景。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Mitarashi_dango_001.jpg/800px-Mitarashi_dango_001.jpg", 
+          travelTime: "步行", 
+          stayTime: "30分鐘",
+          fee: "¥3,000"
+        },
+        { 
+          id: 1056, 
+          time: "18:17", 
+          title: "GOKAGO 抹茶", 
+          type: "coffee", 
+          desc: "在清水寺附近享用道地的抹茶飲品。", 
+          icon: <Coffee size={18} />, 
+          image: "https://anniewearsit.com/wp-content/uploads/2024/01/Gokago-Matcha-Kyoto-Japan-Annie-Wears-It-1.jpg", 
+          travelTime: "步行", 
+          stayTime: "20分鐘" 
+        },
+        { 
+          id: 107, 
+          time: "20:19", 
+          title: "高台寺 夜間拜觀", 
+          type: "sightseeing", 
+          desc: "欣賞臥龍池的紅葉倒影。22:00 閉門。", 
+          icon: <Moon size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Kodaiji_Kyoto_Japan21s3.jpg/800px-Kodaiji_Kyoto_Japan21s3.jpg", 
+          travelTime: "7分鐘 (步行)", 
+          stayTime: "40分鐘", 
+          fee: "¥600" 
+        }
+      ]
+    },
+    {
+      day: 2,
+      title: "醍醐寺與永觀堂夜楓",
+      date: "2025.12.08",
+      weather: "Cloudy 11°C",
+      events: [
+        { 
+          id: 201, 
+          time: "08:00", 
+          title: "星巴克 京都三條大橋店", 
+          type: "food", 
+          desc: "鴨川納涼床概念店，享受早晨河景。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Starbucks_Coffee_Kyoto_Sanjo-Ohashi.jpg/800px-Starbucks_Coffee_Kyoto_Sanjo-Ohashi.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "25分鐘", 
+          hours: "08:00 - 23:00" 
+        },
+        { 
+          id: 202, 
+          time: "09:00", 
+          title: "世界遺產 醍醐寺", 
+          type: "sightseeing", 
+          desc: "五重塔與弁天堂紅葉倒影。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Daigoji_Bentendo_2009.jpg/800px-Daigoji_Bentendo_2009.jpg", 
+          travelTime: "35分鐘 (地鐵+步行)", 
+          stayTime: "1小時30分", 
+          busInfo: "地鐵: 5分鐘/班", 
+          fee: "¥1,500", 
+          hours: "09:00 - 16:30" 
+        },
+        { 
+          id: 203, 
+          time: "11:15", 
+          title: "毘沙門堂門跡", 
+          type: "sightseeing", 
+          desc: "敕使門前的紅葉階梯絕景。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Bishamondo_Monzeki_Kyoto_Japan05s5.jpg/800px-Bishamondo_Monzeki_Kyoto_Japan05s5.jpg", 
+          travelTime: "30分鐘 (地鐵+步行)", 
+          stayTime: "1小時30分", 
+          fee: "¥700",
+          hours: "09:00 - 16:30" 
+        },
+        { 
+          id: 2035, 
+          time: "13:00", 
+          title: "咖哩專門店 得正", 
+          type: "food", 
+          desc: "山科站附近的咖哩烏龍麵名店。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Soup_Curry_001.jpg/800px-Soup_Curry_001.jpg", 
+          travelTime: "15分鐘 (步行)", 
+          stayTime: "45分鐘",
+          fee: "¥1,200"
+        },
+        { 
+          id: 2036, 
+          time: "13:47", 
+          title: "星巴克 山科站前店", 
+          type: "coffee", 
+          desc: "午餐後的咖啡休憩。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "2分鐘 (步行)", 
+          stayTime: "28分鐘" 
+        },
+        { 
+          id: 204, 
+          time: "14:29", 
+          title: "蹴上鐵道 & 螺旋隧道", 
+          type: "sightseeing", 
+          desc: "Nejirimanpo 隧道與舊鐵道遺跡。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Keage_Incline.jpg/800px-Keage_Incline.jpg", 
+          travelTime: "5分鐘 (地鐵)", 
+          stayTime: "10分鐘" 
+        },
+        { 
+          id: 2045, 
+          time: "14:48", 
+          title: "南禪寺 & 水路閣", 
+          type: "sightseeing", 
+          desc: "參觀著名的紅磚水路閣。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Nanzenji_Suirokaku.jpg/800px-Nanzenji_Suirokaku.jpg", 
+          travelTime: "9分鐘 (步行)", 
+          stayTime: "1小時42分", 
+          fee: "¥1,350",
+          hours: "08:40 - 16:30"
+        },
+        { 
+          id: 2046, 
+          time: "16:36", 
+          title: "Blue Bottle 京都店", 
+          type: "coffee", 
+          desc: "由百年町家改建的藍瓶咖啡 (Nanzenji Cafe)。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Blue_Bottle_Coffee_Kiyosumi_Shirakawa_Roastery_%26_Cafe_20220504.jpg/800px-Blue_Bottle_Coffee_Kiyosumi_Shirakawa_Roastery_%26_Cafe_20220504.jpg", 
+          travelTime: "6分鐘 (步行)", 
+          stayTime: "45分鐘",
+          hours: "09:00 - 18:00"
+        },
+        { 
+          id: 205, 
+          time: "17:30", 
+          title: "永觀堂 夜楓", 
+          type: "sightseeing", 
+          desc: "「紅葉的永觀堂」，夜間點燈必看。", 
+          icon: <Moon size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Eikando_Zenrinji_Kyoto_Japan20s3.jpg/800px-Eikando_Zenrinji_Kyoto_Japan20s3.jpg", 
+          travelTime: "9分鐘 (步行)", 
+          stayTime: "1小時50分", 
+          fee: "¥1,000", 
+          hours: "17:30 - 20:30" 
+        }, 
+        { 
+          id: 206, 
+          time: "19:55", 
+          title: "晚餐：鳥貴族 四条河原町店", 
+          type: "food", 
+          desc: "預約 20:00。均一價人氣串燒。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Yakitori_001.jpg/800px-Yakitori_001.jpg", 
+          travelTime: "20分鐘 (Bus 5)", 
+          stayTime: "1小時15分", 
+          busInfo: "5號: 19:00 (12) 21 (33)",
+          fee: "¥3,000"
+        }
+      ]
+    },
+    {
+      day: 3,
+      title: "哲學之道與東寺",
+      date: "2025.12.09",
+      weather: "Sunny 13°C",
+      events: [
+        { 
+          id: 301, 
+          time: "08:10", 
+          title: "Café Amazon 早餐", 
+          type: "food", 
+          desc: "享用早餐。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Cafe_Amazon_logo.svg/800px-Cafe_Amazon_logo.svg.png", 
+          travelTime: "10分鐘 (步行)", 
+          stayTime: "55分鐘", 
+          hours: "07:30 - 15:30" 
+        },
+        { 
+          id: 302, 
+          time: "09:10", 
+          title: "三十三間堂", 
+          type: "sightseeing", 
+          desc: "參觀千尊千手觀音像。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Sanjusangendo_Kyoto_Japan.jpg/800px-Sanjusangendo_Kyoto_Japan.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "1小時30分", 
+          fee: "¥600",
+          hours: "09:00 - 16:00"
+        },
+        { 
+          id: 3025, 
+          time: "10:44", 
+          title: "總本山 智積院", 
+          type: "sightseeing", 
+          desc: "真言宗智山派總本山。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Chishakuin_Kyoto01-r.jpg/800px-Chishakuin_Kyoto01-r.jpg", 
+          travelTime: "4分鐘 (步行)", 
+          stayTime: "40分鐘" 
+        },
+        { 
+          id: 303, 
+          time: "11:52", 
+          title: "午餐：權太呂 / 岡北", 
+          type: "food", 
+          desc: "岡崎公園附近的京烏龍麵/蕎麥麵名店。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Kitsune_Udon.jpg/800px-Kitsune_Udon.jpg", 
+          travelTime: "20分鐘 (Bus 86)", 
+          stayTime: "50分鐘", 
+          fee: "¥1,500" 
+        },
+        { 
+          id: 3035, 
+          time: "12:47", 
+          title: "京都岡崎 蔦屋書店 (Starbucks)", 
+          type: "coffee", 
+          desc: "結合書店的星巴克，文藝氣息濃厚。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Kyoto_Kaikan_20160213.jpg/800px-Kyoto_Kaikan_20160213.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "21分鐘" 
+        },
+        { 
+          id: 304, 
+          time: "13:21", 
+          title: "真如堂", 
+          type: "sightseeing", 
+          desc: "紅葉名所，本堂莊嚴。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Shinnyodo_Hondo_Kyoto_Japan01s3.jpg/800px-Shinnyodo_Hondo_Kyoto_Japan01s3.jpg", 
+          travelTime: "15分鐘 (Bus 32)", 
+          stayTime: "1小時", 
+          busInfo: "32號: 13:08 28 48", 
+          fee: "¥800",
+          hours: "09:00 - 16:30"
+        },
+        { 
+          id: 3045, 
+          time: "14:48", 
+          title: "哲學之道", 
+          type: "sightseeing", 
+          desc: "沿著疏水漫步。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Philosophers_Walk_Kyoto.jpg/800px-Philosophers_Walk_Kyoto.jpg", 
+          travelTime: "7分鐘 (步行)", 
+          stayTime: "15分鐘" 
+        },
+        { 
+          id: 305, 
+          time: "15:06", 
+          title: "銀閣寺", 
+          type: "sightseeing", 
+          desc: "枯山水庭園與觀音殿。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Ginkakuji_2009.jpg/800px-Ginkakuji_2009.jpg", 
+          travelTime: "3分鐘 (步行)", 
+          stayTime: "1小時", 
+          fee: "¥500",
+          hours: "09:00 - 16:30"
+        },
+        { 
+          id: 3055, 
+          time: "16:35", 
+          title: "京都御苑", 
+          type: "sightseeing", 
+          desc: "廣闊的國民公園。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Kyoto_Gyoen_National_Garden.jpg/800px-Kyoto_Gyoen_National_Garden.jpg", 
+          travelTime: "15分鐘 (Bus 204)", 
+          stayTime: "1小時", 
+          fee: "免費" 
+        },
+        { 
+          id: 306, 
+          time: "17:58", 
+          title: "晚餐：弘 四條木屋町店", 
+          type: "food", 
+          desc: "預約 18:30。高品質京之燒肉處。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Yakiniku_meat.jpg/800px-Yakiniku_meat.jpg", 
+          travelTime: "15分鐘 (Bus 10)", 
+          stayTime: "1小時30分", 
+          fee: "¥5,000",
+          hours: "11:00 - 18:00"
+        },
+        { 
+          id: 307, 
+          time: "19:55", 
+          title: "東寺夜間拜觀", 
+          type: "sightseeing", 
+          desc: "五重塔夜景。", 
+          icon: <Moon size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Toji_Kyoto_Japan01bs.jpg/800px-Toji_Kyoto_Japan01bs.jpg", 
+          travelTime: "20分鐘 (Bus 207)", 
+          stayTime: "1小時30分", 
+          busInfo: "207號: 19:26 35 51", 
+          fee: "¥500",
+          hours: "18:00 - 21:30"
+        }
+      ]
+    },
+    {
+      day: 4,
+      title: "嵐山小火車與竹林",
+      date: "2025.12.10",
+      weather: "Cloudy 12°C",
+      events: [
+        { 
+          id: 401, 
+          time: "07:04", 
+          title: "河合神社 & 下鴨神社", 
+          type: "sightseeing", 
+          desc: "參拜守護女性美麗的神社與世界遺產。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Shimogamo-jinja_Romon.jpg/800px-Shimogamo-jinja_Romon.jpg", 
+          travelTime: "15分鐘 (Bus 205)", 
+          stayTime: "1小時35分", 
+          busInfo: "205號: 06:45 51 55 59", 
+          fee: "免費" 
+        },
+        { 
+          id: 4015, 
+          time: "08:49", 
+          title: "星巴克 永旺夢樂城北大路店", 
+          type: "coffee", 
+          desc: "轉乘休息。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "5分鐘 (Bus)", 
+          stayTime: "10分鐘",
+          hours: "07:00 - 22:00"
+        },
+        { 
+          id: 402, 
+          time: "09:31", 
+          title: "北野天滿宮", 
+          type: "sightseeing", 
+          desc: "學問之神。", 
+          icon: <Camera size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Kitano_Tenmangu_Haiden_Kyoto_Japan01s3.jpg/800px-Kitano_Tenmangu_Haiden_Kyoto_Japan01s3.jpg", 
+          travelTime: "15分鐘 (Bus 203)", 
+          stayTime: "40分鐘", 
+          busInfo: "203號: 09:18 28 40" 
+        },
+        { 
+          id: 4025, 
+          time: "10:29", 
+          title: "仁和寺", 
+          type: "sightseeing", 
+          desc: "世界遺產。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Ninnaji_Kondo_Kyoto_Japan01s3.jpg/800px-Ninnaji_Kondo_Kyoto_Japan01s3.jpg", 
+          travelTime: "15分鐘 (Bus 10)", 
+          stayTime: "1小時", 
+          fee: "¥800" 
+        },
+        { 
+          id: 403, 
+          time: "12:03", 
+          title: "午餐：平價和牛牛排 おおつか", 
+          type: "food", 
+          desc: "嵐山排隊名店。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Wagyu_steak.jpg/800px-Wagyu_steak.jpg", 
+          travelTime: "10分鐘 (電車)", 
+          stayTime: "50分鐘", 
+          fee: "¥2,000", 
+          hours: "11:00 - 14:30" 
+        },
+        { 
+          id: 404, 
+          time: "13:53", 
+          title: "嵯峨野遊覽小火車 (抵達)", 
+          type: "sightseeing", 
+          desc: "從龜岡站搭乘至嵐山站。", 
+          icon: <Train size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Sagano_Scenic_Railway_near_Hozukyo_Station.jpg/800px-Sagano_Scenic_Railway_near_Hozukyo_Station.jpg", 
+          travelTime: "25分鐘 (小火車)", 
+          stayTime: "0分鐘", 
+          fee: "¥880" 
+        }, 
+        { 
+          id: 405, 
+          time: "13:58", 
+          title: "常寂光寺", 
+          type: "sightseeing", 
+          desc: "紅葉與仁王門。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Jojakkoji_Kyoto_Japan02s3.jpg/800px-Jojakkoji_Kyoto_Japan02s3.jpg", 
+          travelTime: "4分鐘 (步行)", 
+          stayTime: "1小時10分", 
+          fee: "¥500", 
+          hours: "09:00 - 17:00" 
+        },
+        { 
+          id: 4055, 
+          time: "15:13", 
+          title: "嵐山竹林小徑 & 天龍寺", 
+          type: "sightseeing", 
+          desc: "經典竹林步道。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Bamboo_Forest_Arashiyama_Kyoto_Japan.jpg/800px-Bamboo_Forest_Arashiyama_Kyoto_Japan.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "1小時", 
+          fee: "¥500" 
+        },
+        { 
+          id: 4056, 
+          time: "16:39", 
+          title: "寶嚴院", 
+          type: "sightseeing", 
+          desc: "回遊式山水庭園。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Hogonin_Kyoto_Japan06s3.jpg/800px-Hogonin_Kyoto_Japan06s3.jpg", 
+          travelTime: "3分鐘 (步行)", 
+          stayTime: "20分鐘", 
+          fee: "¥700" 
+        },
+        { 
+          id: 406, 
+          time: "17:18", 
+          title: "晚餐：嵐山 喜重郎", 
+          type: "food", 
+          desc: "和牛御膳。", 
+          icon: <Utensils size={18} />, 
+          image: "https://tblg.k-img.com/restaurant/images/Rvw/115486/640x640_rect_115486022.jpg", 
+          travelTime: "11分鐘 (步行)", 
+          stayTime: "1小時", 
+          fee: "¥3,000",
+          hours: "11:00 - 20:30"
+        }
+      ]
+    },
+    {
+      day: 5,
+      title: "移動大阪 & 梅田購物",
+      date: "2025.12.11",
+      weather: "Rain 10°C",
+      events: [
+        { 
+          id: 5005, 
+          time: "08:46", 
+          title: "星巴克 京都Porta店", 
+          type: "coffee", 
+          desc: "京都車站地下街。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "15分鐘 (Taxi)", 
+          stayTime: "20分鐘", 
+          fee: "¥1,000" 
+        },
+        { 
+          id: 501, 
+          time: "09:44", 
+          title: "抵達大阪", 
+          type: "transport", 
+          desc: "搭乘 JR 新快速前往大阪車站。", 
+          icon: <Train size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/JR_Osaka_Station_City.jpg/800px-JR_Osaka_Station_City.jpg", 
+          travelTime: "30分鐘 (JR)", 
+          stayTime: "0分鐘", 
+          fee: "¥580" 
+        },
+        { 
+          id: 502, 
+          time: "09:56", 
+          title: "大阪阪急龍仕柏飯店", 
+          type: "stay", 
+          desc: "寄放行李。Hotel Hankyu Respire Osaka (LINKS UMEDA 上方)。", 
+          icon: <MapPin size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Yodobashi_Umeda_Tower_202002.jpg/800px-Yodobashi_Umeda_Tower_202002.jpg", 
+          travelTime: "10分鐘 (步行)", 
+          stayTime: "10分鐘", 
+          busInfo: "地址: 北區大深町1-1" 
+        },
+        { 
+          id: 503, 
+          time: "10:12", 
+          title: "LINKS UMEDA (ART SPORTS)", 
+          type: "shopping", 
+          desc: "6F On跑鞋。", 
+          icon: <ShoppingBag size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Yodobashi_Umeda_Tower_202002.jpg/800px-Yodobashi_Umeda_Tower_202002.jpg", 
+          travelTime: "6分鐘 (步行)", 
+          stayTime: "1小時", 
+          hours: "10:00 - 21:00" 
+        },
+        { 
+          id: 504, 
+          time: "11:17", 
+          title: "午餐：Rojiura Curry SAMURAI", 
+          type: "food", 
+          desc: "LINKS UMEDA 8F，北海道湯咖哩。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Soup_Curry_001.jpg/800px-Soup_Curry_001.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "1小時", 
+          fee: "¥2,000" 
+        },
+        { 
+          id: 5045, 
+          time: "12:19", 
+          title: "GRAND FRONT / LUCUA", 
+          type: "shopping", 
+          desc: "The North Face+ (5F), LUCUA Osaka.", 
+          icon: <ShoppingBag size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Grand_Front_Osaka_Umekita_Plaza.jpg/800px-Grand_Front_Osaka_Umekita_Plaza.jpg", 
+          travelTime: "2分鐘 (步行)", 
+          stayTime: "2小時20分" 
+        },
+        { 
+          id: 505, 
+          time: "17:51", 
+          title: "晚餐：國產牛燒肉放題 あぶりや", 
+          type: "food", 
+          desc: "預約 18:00。阪急 17 番街店。", 
+          icon: <Utensils size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Yakiniku.jpg/800px-Yakiniku.jpg", 
+          travelTime: "4分鐘 (步行)", 
+          stayTime: "1小時45分", 
+          fee: "¥7,568", 
+          hours: "11:00 - 23:00" 
+        },
+        { 
+          id: 506, 
+          time: "19:41", 
+          title: "UNIQLO Links Umeda", 
+          type: "shopping", 
+          desc: "餐後購物。", 
+          icon: <ShoppingBag size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Yodobashi_Umeda_Tower_202002.jpg/800px-Yodobashi_Umeda_Tower_202002.jpg", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "1小時" 
+        }
+      ]
+    },
+    {
+      day: 6,
+      title: "最後採買 & 返程",
+      date: "2025.12.12",
+      weather: "Cloudy 11°C",
+      events: [
+        { 
+          id: 601, 
+          time: "09:08", 
+          title: "星巴克 LINKS梅田店 (2F)", 
+          type: "coffee", 
+          desc: "Check-out 後的咖啡。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "5分鐘 (步行)", 
+          stayTime: "45分鐘", 
+          fee: "¥600" 
+        },
+        { 
+          id: 602, 
+          time: "11:04", 
+          title: "HEP FIVE", 
+          type: "shopping", 
+          desc: "紅色摩天輪地標。", 
+          icon: <ShoppingBag size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/HEP_FIVE_Ferris_Wheel.jpg/800px-HEP_FIVE_Ferris_Wheel.jpg", 
+          travelTime: "8分鐘 (步行)", 
+          stayTime: "1小時10分", 
+          fee: "¥600", 
+          hours: "11:00 - 21:00" 
+        },
+        { 
+          id: 6025, 
+          time: "13:37", 
+          title: "星巴克 LINKS梅田店 (8F)", 
+          type: "coffee", 
+          desc: "前往機場前的最後休息。", 
+          icon: <Coffee size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Starbucks_Coffee_Japan_Logo.svg/800px-Starbucks_Coffee_Japan_Logo.svg.png", 
+          travelTime: "8分鐘 (步行)", 
+          stayTime: "6分鐘" 
+        },
+        { 
+          id: 603, 
+          time: "14:50", 
+          title: "抵達關西機場", 
+          type: "transport", 
+          desc: "搭乘 Haruka 31 (14:03 發)。", 
+          icon: <Train size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/JR_West_281_Haruka.jpg/800px-JR_West_281_Haruka.jpg", 
+          travelTime: "47分鐘 (Haruka)", 
+          stayTime: "0分鐘", 
+          fee: "¥3,110" 
+        },
+        { 
+          id: 604, 
+          time: "17:10", 
+          title: "BR 129 返台", 
+          type: "transport", 
+          desc: "18:10 起飛，19:25 抵達桃園。", 
+          icon: <Plane size={18} />, 
+          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Taoyuan_Airport_Terminal_2_Departure_Hall_20160530.jpg/800px-Taoyuan_Airport_Terminal_2_Departure_Hall_20160530.jpg", 
+          travelTime: "3小時15分 (飛行)", 
+          stayTime: "0分鐘" 
+        }
+      ]
+    }
+  ];
+
+  // 注入 CSS 樣式 (解決 React 渲染問題)
+  useEffect(() => {
+    const styleId = 'vibe-travel-styles';
+    if (!document.getElementById(styleId)) {
+      const styleElement = document.createElement('style');
+      styleElement.id = styleId;
+      styleElement.innerHTML = `
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes blob {
+          0% { transform: translate(0px, 0px) scale(1); }
+          33% { transform: translate(30px, -50px) scale(1.1); }
+          66% { transform: translate(-20px, 20px) scale(0.9); }
+          100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob { animation: blob 7s infinite; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up { animation: fade-in-up 0.6s ease-out forwards; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+      `;
+      document.head.appendChild(styleElement);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const toggleExpand = (id) => {
+    setExpandedId(expandedId === id ? null : id);
+  };
+
+  const currentDayData = itineraryData.find(d => d.day === activeDay);
+
+  const getTypeColor = (type) => {
+    switch(type) {
+      case 'food': return 'bg-orange-100 text-orange-600';
+      case 'transport': return 'bg-blue-100 text-blue-600';
+      case 'sightseeing': return 'bg-emerald-100 text-emerald-600';
+      case 'stay': return 'bg-purple-100 text-purple-600';
+      case 'shopping': return 'bg-pink-100 text-pink-600';
+      case 'coffee': return 'bg-amber-100 text-amber-700';
+      default: return 'bg-gray-100 text-gray-600';
+    }
+  };
+
+  // 處理圖片載入錯誤
+  const handleImageError = (e) => {
+    e.target.parentElement.style.display = 'none'; // 隱藏圖片容器
+  };
+
+  if (!currentDayData) return <div className="p-10 text-center">Loading Itinerary...</div>;
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans w-full text-slate-800">
+      
+      {/* Dynamic Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-30">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-8 left-20 w-96 h-96 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000"></div>
+      </div>
+
+      {/* Header */}
+      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? 'bg-white/80 backdrop-blur-xl shadow-sm py-3' : 'bg-transparent py-6'}`}>
+        <div className="max-w-4xl mx-auto px-4 flex justify-between items-center">
+          <div>
+            <h1 className={`font-bold text-slate-800 transition-all duration-300 ${scrolled ? 'text-xl' : 'text-3xl'}`}>
+              Kyoto & Osaka Trip
+            </h1>
+            {!scrolled && <p className="text-slate-500 text-sm mt-1 tracking-wide">2025.12.07 - 12.12</p>}
+          </div>
+        </div>
+        {/* Scrollable Day Tabs */}
+        <div className="max-w-4xl mx-auto px-4 mt-3 overflow-x-auto no-scrollbar pb-2">
+            <div className="flex gap-3 min-w-max px-1">
+                {itineraryData.map((day) => {
+                    const dateShort = day.date.split('.').slice(1).join('.');
+                    const isActive = activeDay === day.day;
+                    return (
+                        <button
+                            key={day.day}
+                            onClick={() => {
+                                setActiveDay(day.day);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className={`group relative px-5 py-3 rounded-2xl transition-all duration-300 flex-shrink-0 flex flex-col items-center justify-center min-w-[80px] border ${
+                            isActive 
+                                ? 'bg-slate-900 border-slate-900 text-white shadow-xl shadow-indigo-500/20 scale-105' 
+                                : 'bg-white/60 border-white/40 text-slate-500 hover:bg-white hover:shadow-md hover:-translate-y-0.5 backdrop-blur-sm'
+                            }`}
+                        >
+                            <span className="text-[10px] font-bold tracking-wider uppercase opacity-80 mb-0.5">Day {day.day}</span>
+                            <span className={`text-sm font-bold ${isActive ? 'text-white' : 'text-slate-800'}`}>{dateShort}</span>
+                            {isActive && <div className="absolute -bottom-1 w-1 h-1 bg-white rounded-full opacity-50"></div>}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10 pt-48 pb-20 px-4 max-w-2xl mx-auto">
+        
+        {/* Day Header Info */}
+        <div className="mb-10 animate-fade-in-up">
+            <div className="flex flex-col md:flex-row md:justify-between md:items-end mb-4 gap-2">
+                <h2 className="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">{currentDayData.title}</h2>
+                <div className="text-left md:text-right">
+                    <p className="text-slate-500 font-medium">{currentDayData.date}</p>
+                    <p className="text-indigo-500 text-sm font-medium bg-indigo-50 px-2 py-1 rounded-lg inline-block mt-1">{currentDayData.weather}</p>
+                </div>
+            </div>
+            <div className="h-1.5 w-24 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full opacity-80"></div>
+        </div>
+
+        {/* Timeline */}
+        <div className="relative border-l-2 border-slate-200/60 ml-4 md:ml-6 space-y-10">
+            {currentDayData.events.map((event, index) => (
+                <div key={event.id} className="relative pl-8 md:pl-12 group animate-fade-in-up" style={{ animationDelay: `${index * 80}ms` }}>
+                    {/* Timeline Dot */}
+                    <div className={`absolute -left-[9px] top-6 w-5 h-5 rounded-full border-4 border-slate-50 shadow-sm flex items-center justify-center transition-colors duration-300 z-10 ${activeDay === event.day ? 'bg-indigo-500' : 'bg-slate-400 group-hover:bg-indigo-400'}`}>
+                    </div>
+
+                    {/* Card */}
+                    <div 
+                        onClick={() => toggleExpand(event.id)}
+                        className={`glass-card rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden ${expandedId === event.id ? 'ring-2 ring-indigo-500/20 shadow-lg' : ''}`}
+                    >
+                        {/* Image Header (if exists) */}
+                        {event.image && (
+                            <div className="h-40 w-full overflow-hidden relative bg-gray-100">
+                                <img 
+                                  src={event.image} 
+                                  alt={event.title} 
+                                  className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
+                                  onError={handleImageError}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                                <div className={`absolute bottom-4 left-5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-md text-white border border-white/20 shadow-sm`}>
+                                    {event.type}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="p-6">
+                            <div className="flex justify-between items-start mb-3">
+                                <div className="flex items-center gap-2 text-indigo-600 font-bold text-sm bg-indigo-50 px-3 py-1 rounded-full">
+                                    <Clock size={14} strokeWidth={2.5} />
+                                    <span>{event.time}</span>
+                                </div>
+                                {!event.image && (
+                                    <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${getTypeColor(event.type)}`}>
+                                        {event.type}
+                                    </span>
+                                )}
+                            </div>
+                            
+                            <h3 className="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2 group-hover:text-indigo-600 transition-colors">
+                                {event.title}
+                                {expandedId === event.id ? <ChevronUp size={18} className="text-slate-400"/> : <ChevronDown size={18} className="text-slate-400"/>}
+                            </h3>
+
+                            {/* Info Tags Row */}
+                            <div className="flex flex-wrap gap-2 mb-4 text-xs font-medium">
+                                {event.travelTime && (
+                                    <div className="flex items-center gap-1.5 text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+                                         <Footprints size={12} />
+                                         <span>路程: {event.travelTime}</span>
+                                    </div>
+                                )}
+                                {event.stayTime && (
+                                    <div className="flex items-center gap-1.5 text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+                                         <Hourglass size={12} />
+                                         <span>停留: {event.stayTime}</span>
+                                    </div>
+                                )}
+                                {event.busInfo && (
+                                    <div className="flex items-center gap-1.5 text-blue-600 bg-blue-50 px-2 py-1 rounded-md">
+                                         <Bus size={12} />
+                                         <span>{event.busInfo}</span>
+                                    </div>
+                                )}
+                                {event.fee && (
+                                    <div className="flex items-center gap-1.5 text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">
+                                         <Banknote size={12} />
+                                         <span>{event.fee}</span>
+                                    </div>
+                                )}
+                                {event.hours && (
+                                    <div className="flex items-center gap-1.5 text-purple-600 bg-purple-50 px-2 py-1 rounded-md">
+                                         <CalendarClock size={12} />
+                                         <span>{event.hours}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            <p className="text-slate-600 leading-relaxed text-sm line-clamp-3">
+                                {event.desc}
+                            </p>
+
+                            {/* Expandable Details */}
+                            <div className={`grid transition-all duration-500 ease-in-out ${expandedId === event.id ? 'grid-rows-[1fr] opacity-100 mt-5' : 'grid-rows-[0fr] opacity-0'}`}>
+                                <div className="overflow-hidden">
+                                    <div className="pt-5 border-t border-slate-100 flex gap-3">
+                                        <a 
+                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.title)}`} 
+                                            target="_blank" 
+                                            rel="noopener noreferrer"
+                                            className="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 transition-colors shadow-md hover:shadow-lg active:scale-95 transform duration-200"
+                                        >
+                                            <Navigation size={16} />
+                                            Google 導航
+                                        </a>
+                                        <button className="w-12 h-11 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-all shadow-sm">
+                                            <Heart size={20} />
+                                        </button>
+                                    </div>
+                                    <div className="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-100">
+                                        <p className="text-xs text-amber-700 flex gap-2 items-start">
+                                            <span className="text-lg leading-none">💡</span>
+                                            <span>
+                                                Vibe Tip: {event.type === 'food' ? '建議提前預約，以免排隊。' : '早晨或傍晚光線最適合拍照，享受當下的氛圍。'}
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ))}
+            
+            {/* End of Day Marker */}
+            <div className="relative pl-8 md:pl-12 pt-6 pb-10">
+                <div className="flex items-center gap-3 text-slate-400 text-sm font-medium">
+                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                        <Moon size={16} />
+                    </div>
+                    <span>End of Day {activeDay} • Rest & Recover</span>
+                </div>
+            </div>
+        </div>
+      </main>
+      
+      {/* Floating Action Button (Optional) */}
+      <button className="fixed bottom-8 right-6 bg-slate-900 text-white p-4 rounded-full shadow-2xl shadow-indigo-500/30 hover:scale-110 active:scale-90 transition-all z-40">
+        <MapPin size={24} />
+      </button>
+    </div>
+  );
+};
+
+export default ItineraryApp;
